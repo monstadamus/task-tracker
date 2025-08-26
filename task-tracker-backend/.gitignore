@@ -1,0 +1,66 @@
+# Общие правила для ОС
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Файлы кэша и временные файлы JetBrains Rider
+.idea/
+*.sln.iml
+*.csproj.iml
+*.user
+*.userprefs
+*.suo
+*.cache
+*.pidb
+*.ncrunchproject
+*.ncrunchsolution
+
+# Файлы пакетов NuGet
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+.nuget/
+NuGet.exe
+*.nupkg
+*.nuspec
+
+# Резервные копии и временные файлы
+*.backup
+*.bak
+*.tmp
+*.temp
+*.swp
+*~
+
+# Файлы результатов запуска и тестирования
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.VisualState.xml
+*.iws
+
+# Файлы публикации
+publish/
+
+# Файлы покрытия кода
+coverage.xml
+*.coverage
+*.coveragexml
+
+# Файлы стиля и конфигурации .editorconfig
+.editorconfig
+
+# Файлы ML.NET
+mlnet-generated/
+
+# Исключения (не игнорировать зависимости в папке tools)
+!**/[Pp]ackages/build/
+!**/[Tt]ools/

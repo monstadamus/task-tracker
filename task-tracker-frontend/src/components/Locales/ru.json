@@ -1,0 +1,49 @@
+{
+  "common": {
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "edit": "Редактировать",
+    "delete": "Удалить",
+    "loading": "Загрузка..."
+  },
+  "sidebar": {
+    "home": "Главная",
+    "projects": "Проекты",
+    "profile": "Профиль",
+    "settings": "Настройки"
+  },
+  "settingsPage": {
+    "title": "Настройки",
+    "description": "Управление настройками приложения",
+    "account": "Аккаунт",
+    "notifications": "Уведомления",
+    "appearance": "Внешний вид",
+    "about": "О приложении",
+    "theme": "Тема",
+    "language": "Язык",
+    "lightTheme": "Светлая",
+    "lightThemeDesc": "Яркая и чистая тема",
+    "darkTheme": "Тёмная",
+    "darkThemeDesc": "Комфортная для глаз",
+    "autoTheme": "Системная",
+    "autoThemeDesc": "Следует системным настройкам",
+    "russian": "Русский",
+    "russianDesc": "Родной язык",
+    "english": "Английский",
+    "englishDesc": "Международный",
+    "compactMode": "Компактный режим",
+    "animations": "Анимации",
+    "additional": "Дополнительно",
+    "aboutApp": "О приложении",
+    "version": "Версия",
+    "appDescription": "Система управления проектами и задачами",
+    "contact": "Контакты",
+    "support": "Поддержка",
+    ""
+
+  },
+  "header": {
+    "settings": "Настройки",
+    "appcontrol": "Управление настройками приложения"
+  }
+}

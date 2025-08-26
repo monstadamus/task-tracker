@@ -1,0 +1,42 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "loading": "Loading..."
+  },
+  "sidebar": {
+    "home": "Home",
+    "projects": "Projects",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "settingsPage": {
+    "title": "Settings",
+    "description": "Application settings management",
+    "account": "Account",
+    "notifications": "Notifications",
+    "appearance": "Appearance",
+    "about": "About",
+    "theme": "Theme",
+    "language": "Language",
+    "lightTheme": "Light",
+    "lightThemeDesc": "Bright and clean theme",
+    "darkTheme": "Dark",
+    "darkThemeDesc": "Comfortable for the eyes",
+    "autoTheme": "System",
+    "autoThemeDesc": "Follows system settings",
+    "russian": "Russian",
+    "russianDesc": "Native language",
+    "english": "English",
+    "englishDesc": "International",
+    "compactMode": "Compact mode",
+    "animations": "Animations",
+    "additional": "Additional"
+  },
+  "header":{
+    "settings":"Settings",
+    "appcontrol":"Manage application settings"
+  }
+}

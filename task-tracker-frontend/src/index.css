@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-clamp-1 {
+  display: -webkit-box;
+  -line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.drag-preview {
+  opacity: 0.6;
+}
+
+.drop-target {
+  background-color: rgba(59, 130, 246, 0.1);
+}
+
+@layer utilities {
+  .font-ibm-serif {
+    font-family: '"IBM Plex Serif"', serif;
+  }
+  
+  .font-ibm-serif-light {
+    font-family: '"IBM Plex Serif"', serif;
+    font-weight: 300;
+  }
+  
+  .font-ibm-serif-medium {
+    font-family: '"IBM Plex Serif"', serif;
+    font-weight: 500;
+  }
+  
+  .font-ibm-serif-bold {
+    font-family: '"IBM Plex Serif"', serif;
+    font-weight: 700;
+  }
+}
+
+@layer utilities {
+  .font-karla {
+    font-family: 'Karla', sans-serif;
+  }
+  
+  .font-karla-light {
+    font-family: 'Karla', sans-serif;
+    font-weight: 300;
+  }
+  
+  .font-karla-regular {
+    font-family: 'Karla', sans-serif;
+    font-weight: 400;
+  }
+  
+  .font-karla-medium {
+    font-family: 'Karla', sans-serif;
+    font-weight: 500;
+  }
+  
+  .font-karla-semibold {
+    font-family: 'Karla', sans-serif;
+    font-weight: 600;
+  }
+  
+  .font-karla-bold {
+    font-family: 'Karla', sans-serif;
+    font-weight: 700;
+  }
+}
