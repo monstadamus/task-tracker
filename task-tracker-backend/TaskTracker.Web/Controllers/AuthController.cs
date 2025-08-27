@@ -1,9 +1,6 @@
-using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
-using TaskTracker.Core.Contracts;
 using TaskTracker.Core.Contracts.User;
 using TaskTracker.Core.IServices;
-using LoginRequest = TaskTracker.Core.Contracts.User.LoginRequest;
 using RegisterRequest = TaskTracker.Core.Contracts.User.RegisterRequest;
 
 namespace TaskTracker.Web.Controllers;

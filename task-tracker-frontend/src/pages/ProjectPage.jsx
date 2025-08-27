@@ -21,7 +21,9 @@ const ProjectPage = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
   const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
-    loadProjectData();
+    if (projectId) {
+      loadProjectData();
+    }
   }, [projectId]);
 
   const getStatusConfig = (status) => {
@@ -44,24 +46,19 @@ const ProjectPage = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
   const loadProjectData = async () => {
     try {
       setLoading(true);
-      const allProjectsResponse = await projectService.getProjects();
-      const projectData = allProjectsResponse.projects.find(
-        (p) => p.id === projectId
-      );
-
-      if (!projectData) {
-        throw new Error("Project not found");
-      }
-
-      const objectivesData = await objectiveService.getProjectObjectives(
-        projectId
-      );
+      
+      // Загружаем проект
+      const projectData = await projectService.getProjectById(projectId);
+      
+      // Загружаем задачи проекта
+      const objectivesData = await objectiveService.getProjectObjectives(projectId);
 
       setProject(projectData);
       setObjectives(objectivesData);
       calculateStats(objectivesData);
     } catch (error) {
       console.error("Error loading project data:", error);
+      alert("Ошибка при загрузке проекта");
     } finally {
       setLoading(false);
     }
@@ -84,6 +81,19 @@ const ProjectPage = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
       inProgress,
       done,
     });
+  };
+
+  const handleObjectiveUpdate = () => {
+    loadProjectData(); // Перезагружаем данные при изменении задач
+  };
+
+  const handleProjectUpdated = () => {
+    loadProjectData(); // Перезагружаем данные при изменении проекта
+    setShowSettings(false);
+  };
+
+  const handleProjectDeleted = () => {
+    window.location.href = "/projects";
   };
 
   if (loading) {
@@ -132,53 +142,50 @@ const ProjectPage = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
       />
 
       <div className="flex-1 flex flex-col">
-        {/* Передаем дату обновления в Header */}
         <Header mode="project" lastUpdated={project?.updatedAt} />
 
         <main className="flex-1 p-6 overflow-auto">
           {/* Хлебные крошки */}
-          <nav className="mb-6 w-full">
-            <div className="bg-gray-200 rounded-lg hover:bg-gray-300 w-20">
-              <Link
-                to="/projects"
-                className="py-2 text-gray-600 hover:text-blue-600 text-sm font-medium block text-center cursor-default"
-              >
-                Назад
-              </Link>
-            </div>
+          <nav className="mb-6">
+            <Link
+              to="/projects"
+              className="px-4 py-2 bg-gray-200 text-black rounded-md hover:bg-gray-300 text-sm justify-between gap-2"
+            >
+              Назад к проектам
+            </Link>
           </nav>
 
           {/* Заголовок и статистика */}
           <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
             <div className="flex items-center justify-between mb-4">
-              <div>
+              <div className="flex-1">
                 <h1 className="text-2xl font-bold text-gray-800 mb-2">
                   {project?.name}
                 </h1>
-                <p className="text-gray-600 line-clamp-3 w-200">
-                  {project?.description}
-                </p>
+                {project?.description && (
+                  <p className="text-gray-600 line-clamp-2">
+                    {project?.description}
+                  </p>
+                )}
               </div>
 
-              <div className="text-right">
+              <div className="flex flex-col items-end space-y-3">
                 {/* Статус проекта */}
                 <div
-                  className={`flex items-center gap-2 px-3 py-1 rounded-full ${statusConfig.bg} w-fit mb-3 ml-auto`}
+                  className={`flex items-center gap-2 px-3 py-1 rounded-full ${statusConfig.bg} w-fit`}
                 >
                   <span className={`text-xs font-medium ${statusConfig.color}`}>
                     {statusConfig.text}
                   </span>
                 </div>
 
-                {/* Только кнопка настроек - дата теперь в хедере */}
-                <div className="bg-gray-100 p-1 rounded-lg hover:bg-gray-200">
-                  <button
-                    onClick={() => setShowSettings(!showSettings)}
-                    className="py-1 text-gray-600 hover: text-sm font-medium flex items-center"
-                  >
-                    {showSettings ? "Скрыть настройки" : "Настройки проекта"}
-                  </button>
-                </div>
+                {/* Кнопка настроек */}
+                <button
+                  onClick={() => setShowSettings(!showSettings)}
+                  className="px-4 py-2 bg-gray-100 text-black rounded-md hover:bg-gray-200 text-sm flex items-center gap-2"
+                >
+                  Настройки
+                </button>
               </div>
             </div>
 
@@ -191,19 +198,19 @@ const ProjectPage = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
                 <div className="text-sm text-gray-500">Всего задач</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-black">
+                <div className="text-2xl font-bold text-orange-600">
                   {stats.todo}
                 </div>
                 <div className="text-sm text-gray-500">К выполнению</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-black">
+                <div className="text-2xl font-bold text-blue-600">
                   {stats.inProgress}
                 </div>
-                <div className="text-sm text-">В процессе</div>
+                <div className="text-sm text-gray-500">В процессе</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-black">
+                <div className="text-2xl font-bold text-green-600">
                   {stats.done}
                 </div>
                 <div className="text-sm text-gray-500">Выполнено</div>
@@ -216,23 +223,20 @@ const ProjectPage = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
             <div className="mb-6">
               <ProjectSettingsPanel
                 project={project}
-                onProjectUpdated={() => {
-                  loadProjectData();
-                  setShowSettings(false);
-                }}
-                onProjectDeleted={() => {
-                  window.location.href = "/projects";
-                }}
+                onProjectUpdated={handleProjectUpdated}
+                onProjectDeleted={handleProjectDeleted}
               />
             </div>
           )}
 
           {/* Канбан доска */}
-          <KanbanBoard
-            objectives={objectives}
-            projectId={projectId}
-            onObjectiveUpdate={loadProjectData}
-          />
+          {!showSettings && (
+            <KanbanBoard
+              objectives={objectives}
+              projectId={projectId}
+              onObjectiveUpdate={handleObjectiveUpdate}
+            />
+          )}
         </main>
       </div>
     </div>

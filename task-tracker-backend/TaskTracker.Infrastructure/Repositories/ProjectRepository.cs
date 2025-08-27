@@ -1,32 +1,44 @@
 using Microsoft.EntityFrameworkCore;
 using TaskTracker.Core.Entities;
-using TaskTracker.Core.Enums;
 using TaskTracker.Core.Enums.Project;
 using TaskTracker.Core.Repositories;
 using TaskTracker.Infrastructure.Data;
-using Task = System.Threading.Tasks.Task;
 
 namespace TaskTracker.Infrastructure.Repositories;
 
 public class ProjectRepository : IProjectRepository
 {
-    public readonly TaskTrackerDbContext _context;
+    private readonly TaskTrackerDbContext _context;
 
     public ProjectRepository(TaskTrackerDbContext context)
     {
         _context = context;
     }
 
-    public async Task<Project?> GetByIdAsync(Guid id, Guid ownerId)
+    public async Task<Project?> GetByIdAsync(Guid id)
     {
         return await _context.Projects
-            .FirstOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId);
+            .Include(p => p.Members)
+                .ThenInclude(m => m.User)
+            .Include(p => p.Objectives)
+            .FirstOrDefaultAsync(p => p.Id == id);
     }
 
-    public async Task<List<Project>> GetAllAsync(Guid ownerId, string? search, ProjectStatus? status)
+    public async Task<List<Project>> GetByUserIdAsync(Guid userId)
+    {
+        return await _context.Projects
+            .Include(p => p.Members)
+            .Include(p => p.Objectives)
+            .Where(p => p.Members.Any(m => m.UserId == userId))
+            .ToListAsync();
+    }
+
+    public async Task<List<Project>> GetAllAsync(string? search, ProjectStatus? status)
     {
         var query = _context.Projects
-            .Where(p => p.OwnerId == ownerId);
+            .Include(p => p.Members)
+            .Include(p => p.Objectives)
+            .AsQueryable();
 
         if (!string.IsNullOrEmpty(search))
         {
@@ -63,9 +75,8 @@ public class ProjectRepository : IProjectRepository
     
     public async Task<int> GetObjectivesCountAsync(Guid projectId)
     {
-        return await _context.Projects
-            .Where(p => p.Id == projectId)
-            .SelectMany(p => p.Objectives)
+        return await _context.Objectives
+            .Where(o => o.ProjectId == projectId)
             .CountAsync();
     }
 }

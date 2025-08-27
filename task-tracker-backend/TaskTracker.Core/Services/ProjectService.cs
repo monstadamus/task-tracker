@@ -1,7 +1,6 @@
 using TaskTracker.Core.Contracts.Project;
 using TaskTracker.Core.DTOs;
 using TaskTracker.Core.Entities;
-using TaskTracker.Core.Enums;
 using TaskTracker.Core.Enums.Project;
 using TaskTracker.Core.IServices;
 using TaskTracker.Core.Repositories;
@@ -14,41 +13,66 @@ public class ProjectService : IProjectService
     private readonly IProjectRepository _projectRepository;
     private readonly IObjectiveRepository _objectiveRepository;
     private readonly INotificationService _notificationService;
+    private readonly IAuthorizationService _authorizationService;
 
-    public ProjectService(IProjectRepository projectRepository,  IObjectiveRepository objectiveRepository, INotificationService notificationService)
+    public ProjectService(
+        IProjectRepository projectRepository,
+        IObjectiveRepository objectiveRepository,
+        INotificationService notificationService,
+        IAuthorizationService authorizationService)
     {
         _projectRepository = projectRepository;
         _objectiveRepository = objectiveRepository;
         _notificationService = notificationService;
+        _authorizationService = authorizationService;
     }
 
     public async Task<ProjectDto> CreateAsync(CreateProjectRequest request, Guid ownerId)
     {
-        var project = new Project(request.Name, request.Description, ownerId);
+        var project = new Project();
+        project.Initialize(request.Name, request.Description, ownerId);
+    
         var createdProject = await _projectRepository.AddAsync(project);
 
-        await _notificationService.NotifyProjectCreatedAsync(createdProject.Id, ownerId, createdProject.Name);
-        
-        return await MapToDto(createdProject);
-        
-        
-    }
+        await _notificationService.NotifyProjectCreatedAsync(
+            createdProject.Id, 
+            ownerId, 
+            createdProject.Name
+        );
     
-    public async Task<ProjectDto> GetByIdAsync(Guid id, Guid ownerId)
+        return await MapToDto(createdProject);
+    }
+
+    public async Task<ProjectDto> GetByIdAsync(Guid id, Guid userId)
     {
-        var project = await _projectRepository.GetByIdAsync(id, ownerId);
+        // Проверяем доступ
+        await _authorizationService.EnsureProjectAccess(id, userId, ProjectRole.Viewer);
+        
+        var project = await _projectRepository.GetByIdAsync(id);
         if (project is null)
-        {
             throw new KeyNotFoundException("Project not found");
-        }
+            
         return await MapToDto(project);
     }
 
-    public async Task<GetProjectsResponse> GetAllAsync(GetProjectsRequest request, Guid ownerId)
+    public async Task<GetProjectsResponse> GetAllAsync(GetProjectsRequest request, Guid userId)
     {
-        var projects = await _projectRepository.GetAllAsync(ownerId, request.Search, request.Status);
-    
-        var sortedProjects = SortProjects(projects, request.SortBy, request.SortDescending);
+        var userProjects = await _projectRepository.GetByUserIdAsync(userId);
+        
+        var filteredProjects = userProjects.AsQueryable();
+        
+        if (!string.IsNullOrEmpty(request.Search))
+        {
+            filteredProjects = filteredProjects.Where(p => 
+                p.Name.ToLower().Contains(request.Search.ToLower()));
+        }
+
+        if (request.Status.HasValue)
+        {
+            filteredProjects = filteredProjects.Where(p => p.Status == request.Status.Value);
+        }
+
+        var sortedProjects = SortProjects(filteredProjects.ToList(), request.SortBy, request.SortDescending);
     
         var projectDtos = new List<ProjectDto>();
         foreach (var project in sortedProjects)
@@ -59,43 +83,61 @@ public class ProjectService : IProjectService
         return new GetProjectsResponse(projectDtos);
     }
 
-    public async Task DeleteAsync(Guid id, Guid ownerId)
+    public async Task DeleteAsync(Guid id, Guid userId)
     {
-        var project = await _projectRepository.GetByIdAsync(id, ownerId);
+        await _authorizationService.EnsureProjectAccess(id, userId, ProjectRole.Owner);
+        
+        var project = await _projectRepository.GetByIdAsync(id);
         if (project is null)
-        {
             throw new KeyNotFoundException("Project not found");
-        }
         
         var projectName = project.Name;
         var projectId = project.Id;
     
         await _projectRepository.DeleteAsync(project);
         
-        await _notificationService.NotifyProjectDeletedAsync(projectId, ownerId, projectName);
+        await _notificationService.NotifyProjectDeletedAsync(projectId, userId, projectName);
     }
 
-    public async Task UpdateAsync(Guid id, UpdateProjectRequest request, Guid ownerId)
+    public async Task UpdateAsync(Guid id, UpdateProjectRequest request, Guid userId)
     {
-        var project = await _projectRepository.GetByIdAsync(id, ownerId);
+        await _authorizationService.EnsureProjectAccess(id, userId, ProjectRole.Admin);
+        
+        var project = await _projectRepository.GetByIdAsync(id);
         if (project is null)
-        {
             throw new KeyNotFoundException("Project not found");
-        }
-        project.Name = request.Name;
-        project.Description = request.Description;
-        project.Status = request.Status switch
+            
+        project.Name = request.Name ?? project.Name;
+        project.Description = request.Description ?? project.Description;
+        
+        if (!string.IsNullOrEmpty(request.Status))
         {
-            "Active" => ProjectStatus.Active,
-            "Completed" => ProjectStatus.Completed,
-            "Inactive" => ProjectStatus.Inactive,
-            _ => ProjectStatus.Active
-        };
+            project.Status = request.Status switch
+            {
+                "Active" => ProjectStatus.Active,
+                "Completed" => ProjectStatus.Completed,
+                "Inactive" => ProjectStatus.Inactive,
+                _ => project.Status
+            };
+        }
+        
         project.UpdatedAt = DateTime.UtcNow;
         
         await _projectRepository.UpdateAsync(project);
         
-        await _notificationService.NotifyProjectUpdatedAsync(project.Id, ownerId, project.Name);
+        await _notificationService.NotifyProjectUpdatedAsync(project.Id, userId, project.Name);
+    }
+    
+    public async Task<ProjectStatsResponse> GetStatsAsync(Guid userId)
+    {
+        var userProjects = await _projectRepository.GetByUserIdAsync(userId);
+    
+        return new ProjectStatsResponse(
+            userProjects.Count,
+            userProjects.Count(p => p.Status == ProjectStatus.Active),
+            userProjects.Count(p => p.Status == ProjectStatus.Completed),
+            userProjects.Count(p => p.Status == ProjectStatus.Inactive)
+        );
     }
     
     private List<Project> SortProjects(List<Project> projects, string? sortBy, bool sortDescending)
@@ -118,18 +160,6 @@ public class ProjectService : IProjectService
         };
     }
     
-    public async Task<ProjectStatsResponse> GetStatsAsync(Guid ownerId)
-    {
-        var projects = await _projectRepository.GetAllAsync(ownerId, null, null);
-    
-        return new ProjectStatsResponse(
-            projects.Count,
-            projects.Count(p => p.Status == ProjectStatus.Active),
-            projects.Count(p => p.Status == ProjectStatus.Completed),
-            projects.Count(p => p.Status == ProjectStatus.Inactive)
-        );
-    }
-    
     private async Task<ProjectDto> MapToDto(Project project)
     {
         var objectivesCount = await _objectiveRepository.GetCountByProjectAsync(project.Id);
@@ -142,6 +172,6 @@ public class ProjectService : IProjectService
             project.UpdatedAt,
             project.Status.ToString(),
             objectivesCount
-            );
+        );
     }
 }

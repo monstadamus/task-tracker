@@ -1,5 +1,3 @@
-using TaskTracker.Core.Entities;
-using TaskTracker.Core.Enums;
 using TaskTracker.Core.Enums.Objective;
 
 namespace TaskTracker.Core.Repositories;

@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import { projectService } from '../../services/projectService';
+// src/components/Projects/ProjectSettingsPanel.jsx
+import { useState, useEffect } from "react";
+import { projectService } from "../../services/projectService";
+import ProjectMembersManagement from "./ProjectMembersManagement";
 
 const ProjectSettingsPanel = ({ project, onProjectUpdated, onProjectDeleted }) => {
   const [activeTab, setActiveTab] = useState('general');
@@ -114,7 +116,7 @@ const ProjectSettingsPanel = ({ project, onProjectUpdated, onProjectDeleted }) =
 
   const tabs = [
     { id: 'general', label: 'Основные'},
-    { id: 'team', label: 'Команда'},
+    { id: 'members', label: 'Участники'},
     { id: 'danger', label: 'Опасная зона'},
   ];
 
@@ -242,22 +244,8 @@ const ProjectSettingsPanel = ({ project, onProjectUpdated, onProjectDeleted }) =
           </div>
         )}
 
-        {activeTab === 'team' && (
-          <div className="space-y-4">
-            <h3 className="text-lg font-medium text-gray-800">Управление командой</h3>
-            <p className="text-gray-600 text-sm">
-              Приглашайте участников и управляйте правами доступа.
-            </p>
-            <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-              <div className="flex">
-                <div className="ml-3">
-                  <p className="text-sm text-blue-700">
-                    Функциональность в разработке.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+        {activeTab === 'members' && (
+          <ProjectMembersManagement project={project} />
         )}
 
         {activeTab === 'danger' && (

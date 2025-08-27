@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskTracker.Core.Contracts.Objective;
-using TaskTracker.Core.Contracts.Project;
-using TaskTracker.Core.Enums;
 using TaskTracker.Core.Enums.Objective;
+using TaskTracker.Core.Enums.Project;
 using TaskTracker.Core.IServices;
+using IAuthorizationService = TaskTracker.Core.IServices.IAuthorizationService;
 
 namespace TaskTracker.Web.Controllers;
 
@@ -14,10 +14,17 @@ namespace TaskTracker.Web.Controllers;
 public class ObjectivesController : ControllerBase
 {
     private readonly IObjectiveService _objectiveService;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly ILogger<ObjectivesController> _logger;
 
-    public ObjectivesController(IObjectiveService objectiveService)
+    public ObjectivesController(
+        IObjectiveService objectiveService,
+        IAuthorizationService authorizationService,
+        ILogger<ObjectivesController> logger)
     {
         _objectiveService = objectiveService;
+        _authorizationService = authorizationService;
+        _logger = logger;
     }
 
     private Guid GetUserId()
@@ -34,11 +41,21 @@ public class ObjectivesController : ControllerBase
     {
         try
         {
+            var userId = GetUserId();
+            
+            await _authorizationService.EnsureProjectAccess(projectId, userId, ProjectRole.Viewer);
+            
             var objectives = await _objectiveService.GetByProjectAsync(projectId, status);
             return Ok(objectives);
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogWarning("Unauthorized access to project {ProjectId}: {Message}", projectId, ex.Message);
+            return Forbid();
+        }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Error getting objectives for project {ProjectId}", projectId);
             return BadRequest(new { message = ex.Message });
         }
     }
@@ -49,11 +66,20 @@ public class ObjectivesController : ControllerBase
         try
         {
             var userId = GetUserId();
+            
+            await _authorizationService.EnsureProjectAccess(projectId, userId, ProjectRole.Contributor);
+            
             var objective = await _objectiveService.CreateAsync(request, projectId, userId);
             return Ok(objective);
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogWarning("Unauthorized create attempt in project {ProjectId}: {Message}", projectId, ex.Message);
+            return Forbid();
+        }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Error creating objective in project {ProjectId}", projectId);
             return BadRequest(new { message = ex.Message });
         }
     }
@@ -68,6 +94,7 @@ public class ObjectivesController : ControllerBase
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Error updating objective {ObjectiveId}", objectiveId);
             return BadRequest(new { message = ex.Message });
         }
     }
@@ -82,6 +109,7 @@ public class ObjectivesController : ControllerBase
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Error deleting objective {ObjectiveId}", objectiveId);
             return BadRequest(new { message = ex.Message });
         }
     }
@@ -96,6 +124,7 @@ public class ObjectivesController : ControllerBase
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Error getting objective {ObjectiveId}", objectiveId);
             return BadRequest(new { message = ex.Message });
         }
     }

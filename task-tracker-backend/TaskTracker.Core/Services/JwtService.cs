@@ -7,7 +7,6 @@ using Microsoft.IdentityModel.Tokens;
 using TaskTracker.Core.Entities;
 using TaskTracker.Core.Options;
 
-
 namespace TaskTracker.Core.Services;
 
 public class JwtService : IJwtService

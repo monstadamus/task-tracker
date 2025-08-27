@@ -17,5 +17,9 @@ public enum NotificationType
     ObjectiveAssigned,
     CommentAdded,
     CommentDeleted,
-    Mention
+    Mention,
+    ProjectInvitation,       
+    InvitationAccepted,      
+    InvitationDeclined,      
+    InvitationExpired   
 }

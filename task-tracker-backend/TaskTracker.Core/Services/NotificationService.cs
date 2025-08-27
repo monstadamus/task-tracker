@@ -1,7 +1,6 @@
 using TaskTracker.Core.Contracts.Notification;
 using TaskTracker.Core.DTOs;
 using TaskTracker.Core.Entities;
-using TaskTracker.Core.Enums;
 using TaskTracker.Core.Enums.Notification;
 using TaskTracker.Core.IServices;
 using TaskTracker.Core.Repositories;

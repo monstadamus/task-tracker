@@ -1,12 +1,12 @@
-
+using Microsoft.Extensions.Logging;
 using TaskTracker.Core.Contracts.Objective;
-using TaskTracker.Core.Contracts.Project;
 using TaskTracker.Core.DTOs;
 using TaskTracker.Core.Entities;
-using TaskTracker.Core.Enums;
 using TaskTracker.Core.Enums.Objective;
+using TaskTracker.Core.Enums.Project;
 using TaskTracker.Core.IServices;
 using TaskTracker.Core.Repositories;
+using Microsoft.AspNetCore.Http; 
 
 namespace TaskTracker.Core.Services;
 
@@ -16,28 +16,44 @@ public class ObjectiveService : IObjectiveService
     private readonly IProjectRepository _projectRepository;
     private readonly IUserRepository _userRepository;
     private readonly INotificationService _notificationService;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly ILogger<ObjectiveService> _logger;
 
     public ObjectiveService(
         IObjectiveRepository objectiveRepository,
         IProjectRepository projectRepository,
         IUserRepository userRepository,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
+        ILogger<ObjectiveService> logger)
     {
         _objectiveRepository = objectiveRepository;
         _projectRepository = projectRepository;
         _userRepository = userRepository;
         _notificationService = notificationService;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
+        _logger = logger;
     }
+
 
     public async Task<ObjectiveDto> CreateAsync(CreateObjectiveRequest request, Guid projectId, Guid reporterId)
     {
-        var project = await _projectRepository.GetByIdAsync(projectId, reporterId);
+        await _authorizationService.EnsureProjectAccess(projectId, reporterId, ProjectRole.Contributor);
+
+        var project = await _projectRepository.GetByIdAsync(projectId);
         if (project == null)
             throw new KeyNotFoundException("Project not found");
 
         var assignee = await _userRepository.GetByIdAsync(request.AssigneeId);
         if (assignee == null)
             throw new KeyNotFoundException("Assignee not found");
+
+        var isAssigneeInProject = await _authorizationService.CheckProjectAccess(projectId, request.AssigneeId, ProjectRole.Viewer);
+        if (!isAssigneeInProject)
+            throw new InvalidOperationException("Assignee must be a member of the project");
 
         var objective = new Objective
         {
@@ -66,8 +82,19 @@ public class ObjectiveService : IObjectiveService
 
     public async Task<List<ObjectiveDto>> GetByProjectAsync(Guid projectId, ObjectiveStatus? status)
     {
-        var objectives = await _objectiveRepository.GetByProjectAsync(projectId, status);
-        return objectives.Select(MapToDto).ToList();
+        try
+        {
+            var userId = GetCurrentUserId();
+            await _authorizationService.EnsureProjectAccess(projectId, userId, ProjectRole.Viewer);
+
+            var objectives = await _objectiveRepository.GetByProjectAsync(projectId, status);
+            return objectives.Select(MapToDto).ToList();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error in GetByProjectAsync for project {ProjectId}", projectId);
+            throw;
+        }
     }
 
     public async Task<ObjectiveDto> UpdateAsync(Guid objectiveId, UpdateObjectiveRequest request)
@@ -76,8 +103,12 @@ public class ObjectiveService : IObjectiveService
         if (objective == null)
             throw new KeyNotFoundException("Objective not found");
         
+        var userId = GetCurrentUserId();
+        await _authorizationService.EnsureProjectAccess(objective.ProjectId, userId, ProjectRole.Contributor);
+
         var oldStatus = objective.Status;
         var oldPriority = objective.Priority;
+        var oldAssigneeId = objective.AssigneeId;
         
         if (!string.IsNullOrEmpty(request.Title))
             objective.Title = request.Title;
@@ -96,9 +127,16 @@ public class ObjectiveService : IObjectiveService
 
         if (request.AssigneeId.HasValue)
         {
+            var isNewAssigneeInProject = await _authorizationService.CheckProjectAccess(
+                objective.ProjectId, request.AssigneeId.Value, ProjectRole.Viewer);
+            
+            if (!isNewAssigneeInProject)
+                throw new InvalidOperationException("New assignee must be a member of the project");
+
             var assignee = await _userRepository.GetByIdAsync(request.AssigneeId.Value);
             if (assignee == null)
                 throw new KeyNotFoundException("Assignee not found");
+                
             objective.AssigneeId = request.AssigneeId.Value;
         }
 
@@ -128,7 +166,7 @@ public class ObjectiveService : IObjectiveService
             );
         }
 
-        if (request.AssigneeId.HasValue && request.AssigneeId.Value != objective.AssigneeId)
+        if (request.AssigneeId.HasValue && request.AssigneeId.Value != oldAssigneeId)
         {
             await _notificationService.NotifyObjectiveAssignedAsync(
                 objectiveId,
@@ -146,6 +184,9 @@ public class ObjectiveService : IObjectiveService
         if (objective == null)
             throw new KeyNotFoundException("Objective not found");
         
+        var userId = GetCurrentUserId();
+        await _authorizationService.EnsureProjectAccess(objective.ProjectId, userId, ProjectRole.Contributor);
+
         var objectiveTitle = objective.Title;
         var assigneeId = objective.AssigneeId;
         var objectiveIdValue = objective.Id;
@@ -160,6 +201,9 @@ public class ObjectiveService : IObjectiveService
         var objective = await _objectiveRepository.GetByIdAsync(objectiveId);
         if (objective == null)
             throw new KeyNotFoundException("Objective not found");
+
+        var userId = GetCurrentUserId();
+        await _authorizationService.EnsureProjectAccess(objective.ProjectId, userId, ProjectRole.Viewer);
 
         return MapToDto(objective);
     }
@@ -205,5 +249,16 @@ public class ObjectiveService : IObjectiveService
             _ => "К выполнению"
         };
     }
-}
 
+    private Guid GetCurrentUserId()
+    {
+        if (_httpContextAccessor.HttpContext?.Items.TryGetValue("UserId", out var userIdObj) == true && 
+            userIdObj is Guid userId)
+        {
+            return userId;
+        }
+        
+        _logger.LogError("Failed to get current user ID from HTTP context");
+        throw new UnauthorizedAccessException("User not authenticated");
+    }
+}

@@ -12,7 +12,7 @@ public class Notification
     public bool IsRead { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
-    public string RelatedEntityType { get; set; } = string.Empty; // "Project", "Objective"
+    public string RelatedEntityType { get; set; } = string.Empty;
     public Guid? RelatedEntityId { get; set; }
     
     public virtual User User { get; set; } = null!;
