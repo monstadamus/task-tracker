@@ -8,6 +8,11 @@ using IAuthorizationService = TaskTracker.Core.IServices.IAuthorizationService;
 
 namespace TaskTracker.Web.Controllers;
 
+/*
+ * TODO все ошибки в контроллерах по возможности вытянуть в exception filter
+ * https://learn.microsoft.com/en-us/aspnet/core/mvc/controllers/filters?view=aspnetcore-9.0
+ */
+
 [ApiController]
 [Route("api/projects/{projectId:guid}/objectives")]
 [Authorize]

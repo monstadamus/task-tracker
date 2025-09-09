@@ -4,11 +4,12 @@ using TaskTracker.Core.IServices;
 
 namespace TaskTracker.Core.Services;
 
+//TODO Попробуй использовать Argon2 или BCrypt
 public class PasswordHasher : IPasswordHasher
 {
     public string HashPassword(string password)
     {
-        byte[] salt = new byte[128 / 8];
+        var salt = new byte[128 / 8];
         using (var rng = RandomNumberGenerator.Create())
         {
             rng.GetBytes(salt);

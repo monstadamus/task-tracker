@@ -30,14 +30,14 @@ public class ProjectService : IProjectService
     public async Task<ProjectDto> CreateAsync(CreateProjectRequest request, Guid ownerId)
     {
         var project = new Project();
-        project.Initialize(request.Name, request.Description, ownerId);
+        project.Initialize(request.Name, request.Description ?? "", ownerId);
     
         var createdProject = await _projectRepository.AddAsync(project);
 
         await _notificationService.NotifyProjectCreatedAsync(
             createdProject.Id, 
             ownerId, 
-            createdProject.Name
+            createdProject.Name ?? $"Project-{createdProject.Id}-{ownerId.ToString()}"
         );
     
         return await MapToDto(createdProject);
@@ -64,7 +64,7 @@ public class ProjectService : IProjectService
         if (!string.IsNullOrEmpty(request.Search))
         {
             filteredProjects = filteredProjects.Where(p => 
-                p.Name.ToLower().Contains(request.Search.ToLower()));
+                p.Name!.Contains(request.Search, StringComparison.CurrentCultureIgnoreCase));
         }
 
         if (request.Status.HasValue)
@@ -74,7 +74,7 @@ public class ProjectService : IProjectService
 
         var sortedProjects = SortProjects(filteredProjects.ToList(), request.SortBy, request.SortDescending);
     
-        var projectDtos = new List<ProjectDto>();
+        List<ProjectDto> projectDtos = [];
         foreach (var project in sortedProjects)
         {
             projectDtos.Add(await MapToDto(project));

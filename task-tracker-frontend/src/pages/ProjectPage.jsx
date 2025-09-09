@@ -198,19 +198,19 @@ const ProjectPage = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
                 <div className="text-sm text-gray-500">Всего задач</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">
+                <div className="text-2xl font-bold text-black">
                   {stats.todo}
                 </div>
                 <div className="text-sm text-gray-500">К выполнению</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">
+                <div className="text-2xl font-bold text-black">
                   {stats.inProgress}
                 </div>
                 <div className="text-sm text-gray-500">В процессе</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">
+                <div className="text-2xl font-bold text-black">
                   {stats.done}
                 </div>
                 <div className="text-sm text-gray-500">Выполнено</div>

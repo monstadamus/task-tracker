@@ -13,6 +13,7 @@ public class AuthorizationService : IAuthorizationService
         _projectMemberRepository = projectMemberRepository;
     }
 
+    //TODO Один из методов избыточен, они выполняют одинаковую функцию
     public async Task<bool> CheckProjectAccess(Guid projectId, Guid userId, ProjectRole requiredRole)
     {
         var member = await _projectMemberRepository.GetByUserIdAsync(projectId, userId);

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using TaskTracker.Core.Contracts.Objective;
 using TaskTracker.Core.DTOs;
-using TaskTracker.Core.Entities;
 using TaskTracker.Core.Enums.Objective;
 using TaskTracker.Core.Enums.Project;
 using TaskTracker.Core.IServices;
@@ -80,6 +79,7 @@ public class ObjectiveService : IObjectiveService
         return MapToDto(createdObjective);
     }
 
+    //TODO подумать как логику проверку доступа вынести на уровень мидлвары (авторизации)
     public async Task<List<ObjectiveDto>> GetByProjectAsync(Guid projectId, ObjectiveStatus? status)
     {
         try
@@ -106,6 +106,7 @@ public class ObjectiveService : IObjectiveService
         var userId = GetCurrentUserId();
         await _authorizationService.EnsureProjectAccess(objective.ProjectId, userId, ProjectRole.Contributor);
 
+        //TODO возможно стоит сделать утилиту для сравнения значений. Чтобы не городить эту логику здесь
         var oldStatus = objective.Status;
         var oldPriority = objective.Priority;
         var oldAssigneeId = objective.AssigneeId;
@@ -187,13 +188,13 @@ public class ObjectiveService : IObjectiveService
         var userId = GetCurrentUserId();
         await _authorizationService.EnsureProjectAccess(objective.ProjectId, userId, ProjectRole.Contributor);
 
-        var objectiveTitle = objective.Title;
+        //TODO сделать по аналогии с тайтлом
         var assigneeId = objective.AssigneeId;
         var objectiveIdValue = objective.Id;
 
         await _objectiveRepository.DeleteAsync(objective);
         
-        await _notificationService.NotifyObjectiveDeletedAsync(objectiveIdValue, assigneeId, objectiveTitle);
+        await _notificationService.NotifyObjectiveDeletedAsync(objectiveIdValue, assigneeId, objective.Title);
     }
 
     public async Task<ObjectiveDto> GetByIdAsync(Guid objectiveId)
@@ -208,7 +209,8 @@ public class ObjectiveService : IObjectiveService
         return MapToDto(objective);
     }
 
-    private ObjectiveDto MapToDto(Objective objective)
+    //TODO в метод расширения лучше вынести
+    private static ObjectiveDto MapToDto(Objective objective)
     {
         return new ObjectiveDto(
             objective.Id,
@@ -227,7 +229,7 @@ public class ObjectiveService : IObjectiveService
         );
     }
     
-    private string GetPriorityText(ObjectivePriority priority)
+    private static string GetPriorityText(ObjectivePriority priority)
     {
         return priority switch
         {
@@ -239,7 +241,7 @@ public class ObjectiveService : IObjectiveService
         };
     }
     
-    private string GetStatusText(ObjectiveStatus status)
+    private static string GetStatusText(ObjectiveStatus status)
     {
         return status switch
         {
@@ -250,6 +252,10 @@ public class ObjectiveService : IObjectiveService
         };
     }
 
+    /*
+     * TODO
+     * Возможно стоит получать userId на уровень выше (controller/endpoint), а сюда его просто прокидывать?
+     */
     private Guid GetCurrentUserId()
     {
         if (_httpContextAccessor.HttpContext?.Items.TryGetValue("UserId", out var userIdObj) == true && 

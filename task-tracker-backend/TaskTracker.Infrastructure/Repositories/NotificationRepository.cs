@@ -14,6 +14,7 @@ public class NotificationRepository : INotificationRepository
         _context = context;
     }
 
+    //TODO если нужно чтобы трекалось и макс производительность, то лучше .FindAsync() юзать
     public async Task<Notification?> GetByIdAsync(Guid id)
     {
         return await _context.Notifications
@@ -24,6 +25,7 @@ public class NotificationRepository : INotificationRepository
     public async Task<List<Notification>> GetByUserIdAsync(Guid userId, bool? unreadOnly = false)
     {
         IQueryable<Notification> query = _context.Notifications
+            .AsQueryable()
             .Where(n => n.UserId == userId);
 
         if (unreadOnly == true)
@@ -70,7 +72,7 @@ public class NotificationRepository : INotificationRepository
             notification.IsRead = true;
         }
         
-        if (notifications.Any())
+        if (notifications.Count != 0)
         {
             _context.Notifications.UpdateRange(notifications);
             await _context.SaveChangesAsync();

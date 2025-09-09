@@ -2,6 +2,8 @@
 
     namespace TaskTracker.Web.Middleware;
 
+    //TODO у тебя уже есть встроенная мидлвара в Microsoft.AspNetCore.Authentication.JwtBearer
+    //TODO просто юзани ее и настрой
     public class JwtMiddleware
     {
         private readonly RequestDelegate _next;

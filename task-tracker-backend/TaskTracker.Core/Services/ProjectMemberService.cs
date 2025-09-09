@@ -222,13 +222,13 @@ public class ProjectMemberService : IProjectMemberService
     public async Task<bool> IsUserProjectOwnerAsync(Guid projectId, Guid userId)
     {
         var member = await _projectMemberRepository.GetByUserIdAsync(projectId, userId);
-        return member != null && member.Role == ProjectRole.Owner;
+        return member is { Role: ProjectRole.Owner };
     }
 
     public async Task<bool> IsUserProjectAdminAsync(Guid projectId, Guid userId)
     {
         var member = await _projectMemberRepository.GetByUserIdAsync(projectId, userId);
-        return member != null && (member.Role == ProjectRole.Admin || member.Role == ProjectRole.Owner);
+        return member is { Role: ProjectRole.Admin or ProjectRole.Owner };
     }
 
     public async Task<int> GetProjectMemberCountAsync(Guid projectId)
@@ -249,13 +249,13 @@ public class ProjectMemberService : IProjectMemberService
 
         var searchTermLower = searchTerm.ToLower();
         return members
-            .Where(m => m.User.Name.ToLower().Contains(searchTermLower) || 
-                       m.User.Email.ToLower().Contains(searchTermLower))
+            .Where(m => m.User.Name.Contains(searchTermLower, StringComparison.CurrentCultureIgnoreCase) || 
+                       m.User.Email.Contains(searchTermLower, StringComparison.CurrentCultureIgnoreCase))
             .Select(MapToDto)
             .ToList();
     }
 
-    private ProjectMemberDto MapToDto(ProjectMember member)
+    private static ProjectMemberDto MapToDto(ProjectMember member)
     {
         return new ProjectMemberDto(
             member.Id,
@@ -267,7 +267,7 @@ public class ProjectMemberService : IProjectMemberService
         );
     }
 
-    private string GetRoleDisplayName(ProjectRole role)
+    private static string GetRoleDisplayName(ProjectRole role)
     {
         return role switch
         {

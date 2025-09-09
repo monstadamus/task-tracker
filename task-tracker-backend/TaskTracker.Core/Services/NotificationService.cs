@@ -2,6 +2,7 @@ using TaskTracker.Core.Contracts.Notification;
 using TaskTracker.Core.DTOs;
 using TaskTracker.Core.Entities;
 using TaskTracker.Core.Enums.Notification;
+using TaskTracker.Core.Extensions;
 using TaskTracker.Core.IServices;
 using TaskTracker.Core.Repositories;
 
@@ -39,13 +40,13 @@ public class NotificationService : INotificationService
         };
 
         var createdNotification = await _notificationRepository.AddAsync(notification);
-        return MapToDto(createdNotification);
+        return createdNotification.MapToDto();
     }
 
     public async Task<List<NotificationDto>> GetUserNotificationsAsync(Guid userId, bool? unreadOnly = false)
     {
         var notifications = await _notificationRepository.GetByUserIdAsync(userId, unreadOnly);
-        return notifications.Select(MapToDto).ToList();
+        return notifications.Select(n => n.MapToDto()).ToList();
     }
 
     public async Task MarkAsReadAsync(Guid notificationId, Guid userId)
@@ -54,6 +55,10 @@ public class NotificationService : INotificationService
         if (notification == null || notification.UserId != userId)
             throw new UnauthorizedAccessException("Notification not found or access denied");
 
+        /*
+         * TODO Лучше не делать бизнес логику в репозитории.
+         * Она по сути должна быть тут
+         */
         await _notificationRepository.MarkAsReadAsync(notificationId);
     }
 
@@ -75,7 +80,7 @@ public class NotificationService : INotificationService
 
         await _notificationRepository.DeleteAsync(notification);
     }
-    
+
     public async Task NotifyProjectCreatedAsync(Guid projectId, Guid ownerId, string projectName)
     {
         var request = new CreateNotificationRequest(
@@ -86,7 +91,7 @@ public class NotificationService : INotificationService
             "Project",
             projectId
         );
-        
+
         await CreateNotificationAsync(request);
     }
 
@@ -100,11 +105,12 @@ public class NotificationService : INotificationService
             "Project",
             projectId
         );
-        
+
         await CreateNotificationAsync(request);
     }
 
-    public async Task NotifyObjectiveCreatedAsync(Guid objectiveId, Guid assigneeId, string objectiveTitle, Guid projectId)
+    public async Task NotifyObjectiveCreatedAsync(Guid objectiveId, Guid assigneeId, string objectiveTitle,
+        Guid projectId)
     {
         var request = new CreateNotificationRequest(
             assigneeId,
@@ -114,11 +120,12 @@ public class NotificationService : INotificationService
             "Objective",
             objectiveId
         );
-        
+
         await CreateNotificationAsync(request);
     }
 
-    public async Task NotifyObjectiveStatusChangedAsync(Guid objectiveId, Guid assigneeId, string objectiveTitle, string newStatus)
+    public async Task NotifyObjectiveStatusChangedAsync(Guid objectiveId, Guid assigneeId, string objectiveTitle,
+        string newStatus)
     {
         var request = new CreateNotificationRequest(
             assigneeId,
@@ -128,7 +135,7 @@ public class NotificationService : INotificationService
             "Objective",
             objectiveId
         );
-        
+
         await CreateNotificationAsync(request);
     }
 
@@ -142,7 +149,7 @@ public class NotificationService : INotificationService
             "Objective",
             objectiveId
         );
-        
+
         await CreateNotificationAsync(request);
     }
 
@@ -156,7 +163,7 @@ public class NotificationService : INotificationService
             "Project",
             projectId
         );
-        
+
         await CreateNotificationAsync(request);
     }
 
@@ -170,16 +177,16 @@ public class NotificationService : INotificationService
             "Objective",
             objectiveId
         );
-        
+
         await CreateNotificationAsync(request);
     }
 
     public async Task NotifyCommentDeletedAsync(Guid commentId, Guid authorId, string commentPreview)
     {
-        var preview = commentPreview.Length > 50 
-            ? commentPreview.Substring(0, 50) + "..." 
+        var preview = commentPreview.Length > 50
+            ? string.Concat(commentPreview.AsSpan(0, 50), "...")
             : commentPreview;
-            
+
         var request = new CreateNotificationRequest(
             authorId,
             "Комментарий удален",
@@ -188,11 +195,12 @@ public class NotificationService : INotificationService
             "Comment",
             commentId
         );
-        
+
         await CreateNotificationAsync(request);
     }
-    
-    public async Task NotifyObjectivePriorityChangedAsync(Guid objectiveId, Guid assigneeId, string objectiveTitle, string newPriority)
+
+    public async Task NotifyObjectivePriorityChangedAsync(Guid objectiveId, Guid assigneeId, string objectiveTitle,
+        string newPriority)
     {
         var request = new CreateNotificationRequest(
             assigneeId,
@@ -202,21 +210,7 @@ public class NotificationService : INotificationService
             "Objective",
             objectiveId
         );
-    
-        await CreateNotificationAsync(request);
-    }
 
-    private NotificationDto MapToDto(Notification notification)
-    {
-        return new NotificationDto(
-            notification.Id,
-            notification.Title,
-            notification.Message,
-            notification.Type,
-            notification.IsRead,
-            notification.CreatedAt,
-            notification.RelatedEntityType,
-            notification.RelatedEntityId
-        );
+        await CreateNotificationAsync(request);
     }
 }
